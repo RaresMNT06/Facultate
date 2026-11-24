@@ -96,3 +96,58 @@ Decizii:
 - Server oprit (services.msc -> Stop) -> mesaj "cannot connect...".
 - Email duplicat -> mesaj "the value already exists...".
 - Nume  X'); DROP TABLE users; --  salvat ca text obisnuit.
+
+==================================================================
+LABORATORUL 6 - Paginare (doar pentru repository.type=DATABASE)
+==================================================================
+
+1. CLASE NOI
+------------------------------------------------------------------
+- util.paging.Pageable(pageNumber, pageSize): pagina ceruta.
+  pageNumber < 0 sau pageSize <= 0 -> IllegalArgumentException
+  (verificat in constructor, deci un Pageable gresit nu poate exista).
+  getOffset() = pageNumber * pageSize (OFFSET-ul din SQL).
+- util.paging.Page<E>(elementsOnPage, totalNumberOfElements): pagina
+  primita; getTotalPages(pageSize) = numarul de pagini (minim 1).
+- repository.PagingRepository<ID, E> extends Repository<ID, E>:
+  Page<E> findAllOnPage(Pageable). Interfata separata, pentru ca doar
+  repository-ul DB pagineaza (Interface Segregation).
+- repository.FriendshipPagingRepository: Page<User> findFriendsOnPage(
+  Long userId, Pageable); service-ul depinde de interfata, nu de
+  FriendshipDbRepository (DIP).
+
+2. REPOSITORY-URILE DB
+------------------------------------------------------------------
+- UserDbRepository implements PagingRepository:
+  pe ACEEASI conexiune: SELECT COUNT(*) FROM users, apoi
+  SELECT * FROM users ORDER BY id LIMIT ? OFFSET ?
+- FriendshipDbRepository.findFriendsOnPage: un singur SELECT pentru
+  prieteni, cu JOIN users:
+    SELECT u.* FROM friendships f
+    JOIN users u ON (u.id = f.id1 OR u.id = f.id2) AND u.id <> ?
+    WHERE f.id1 = ? OR f.id2 = ?
+    ORDER BY u.last_name, u.first_name, u.id LIMIT ? OFFSET ?
+  Paginarea se face in SQL, nu in Java. Totalul de prieteni se citeste
+  cu COUNT(*) pe aceeasi conexiune.
+- UserDbRepository.extractUser a devenit static (package-private) ca sa
+  fie folosit si pentru prieteni (DRY).
+
+3. SERVICE SI UI
+------------------------------------------------------------------
+- page.size (config.properties) = numarul de elemente pe pagina,
+  citit de RepositoryFactory.getPageSize().
+- UserService.getUsersOnPage, FriendshipService.getFriendsOnPage:
+  daca repository-ul stie sa pagineze (DATABASE) il folosesc; altfel
+  (FILE / MEMORY) pagina se ia din lista in memorie (Page.fromList),
+  ca aplicatia sa mearga pentru orice repository.type.
+- O pagina dupa ultima intoarce o pagina goala (LIMIT/OFFSET fara randuri).
+- ConsoleUI.browsePages: "Page x / y" si n / p / q; fiecare pagina se
+  incarca din nou, deci numarul de pagini este mereu actualizat.
+  UI-ul nu contine SQL.
+
+4. DEMONSTRATIE
+------------------------------------------------------------------
+- Navigare: 5 (Show users) -> n / p / q.
+- Numarul de pagini dupa adaugare / stergere: cand se umple o pagina
+  noua apare o pagina in plus; dupa stergere dispare.
+- Utilizator fara prieteni: 7 -> "This user has no friends.", Page 1 / 1.
