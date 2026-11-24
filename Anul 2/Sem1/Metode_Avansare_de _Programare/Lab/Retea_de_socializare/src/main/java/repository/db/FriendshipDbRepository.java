@@ -3,6 +3,7 @@ package repository.db;
 import exceptions.RepositoryException;
 import model.Friendship;
 import model.Tuple;
+import repository.FriendshipPagingRepository;
 import repository.Repository;
 import validators.Validator;
 
@@ -24,8 +25,7 @@ import util.paging.Pageable;
  * Every operation is a query on the table friendships(id1, id2, friends_from),
  * where (id1, id2) is the primary key and id1 &lt; id2; nothing is kept in memory.
  */
-public class FriendshipDbRepository implements Repository<Tuple<Long, Long>, Friendship> {
-
+public class FriendshipDbRepository implements FriendshipPagingRepository {
     private final Validator<Friendship> validator;
     private final String url;
     private final String username;

@@ -45,7 +45,8 @@ public class Main {
             FriendshipService friendshipService = new FriendshipService(userRepository, friendshipRepository);
             CommunityService communityService = new CommunityService(userRepository, friendshipRepository);
 
-            ConsoleUI ui = new ConsoleUI(userService, friendshipService, communityService);
+            ConsoleUI ui = new ConsoleUI(userService, friendshipService, communityService,
+                    factory.getPageSize());
             ui.run();
         } catch (ConfigurationException e) {
             System.out.println("Configuration error: " + e.getMessage());

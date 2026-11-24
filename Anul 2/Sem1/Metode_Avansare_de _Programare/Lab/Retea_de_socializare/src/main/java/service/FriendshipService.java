@@ -14,6 +14,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
+import repository.FriendshipPagingRepository;
+import util.paging.Page;
+import util.paging.Pageable;
+
 /**
  * Logica aplicatiei pentru prietenii.
  */
@@ -97,5 +101,26 @@ public class FriendshipService {
     private void checkUserExist(Long userId) {
         Optional.ofNullable(userRepository.findOne(userId))
                 .orElseThrow(() -> new EntityNotFoundException("User with id " + userId + " not found"));
+    }
+
+    /**
+     * returns one page of the friends of a user, ordered by name;
+     * with DATABASE the page is read with a single SQL query
+     *
+     * @param userId     - the id of the user
+     * @param pageNumber - the number of the page, starting from 0
+     * @param pageSize   - the number of friends on a page
+     * @return the friends on the page and the total number of friends (empty if the user has no friends)
+     * @throws EntityNotFoundException        if the user does not exist
+     * @throws IllegalArgumentException       if pageNumber &lt; 0 or pageSize &lt;= 0
+     * @throws exceptions.RepositoryException if the storage cannot be accessed
+     */
+    public Page<User> getFriendsOnPage(Long userId, int pageNumber, int pageSize) {
+        checkUserExist(userId);
+        Pageable pageable = new Pageable(pageNumber, pageSize);     // valideaza pageNumber si pageSize
+        if (friendshipRepository instanceof FriendshipPagingRepository pagingRepository) {
+            return pagingRepository.findFriendsOnPage(userId, pageable);   // DATABASE: un SELECT cu JOIN
+        }
+        return Page.fromList(getFriends(userId), pageable);         // FILE / MEMORY: in memorie
     }
 }

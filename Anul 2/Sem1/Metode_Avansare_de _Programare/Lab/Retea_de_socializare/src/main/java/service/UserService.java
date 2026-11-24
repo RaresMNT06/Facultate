@@ -13,6 +13,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 
+import repository.PagingRepository;
+import util.paging.Page;
+import util.paging.Pageable;
+
 /**
  * Logica aplicatiei pentru utilizatori.
  */
@@ -112,5 +116,25 @@ public class UserService {
                 .mapToLong(User::getId)
                 .max()
                 .orElse(0) + 1;
+    }
+
+    /**
+     * returns one page of users, ordered by id; with DATABASE the page is read in SQL
+     *
+     * @param pageNumber - the number of the page, starting from 0
+     * @param pageSize   - the number of users on a page
+     * @return the users on the page and the total number of users (a page after the last one is empty)
+     * @throws IllegalArgumentException       if pageNumber &lt; 0 or pageSize &lt;= 0
+     * @throws exceptions.RepositoryException if the storage cannot be accessed
+     */
+    public Page<User> getUsersOnPage(int pageNumber, int pageSize) {
+        Pageable pageable = new Pageable(pageNumber, pageSize);     // valideaza pageNumber si pageSize
+        if (userRepository instanceof PagingRepository<Long, User> pagingRepository) {
+            return pagingRepository.findAllOnPage(pageable);        // DATABASE: paginare in SQL
+        }
+        List<User> allUsers = userRepository.stream()               // FILE / MEMORY: in memorie
+                .sorted(Comparator.comparing(User::getId))
+                .toList();
+        return Page.fromList(allUsers, pageable);
     }
 }

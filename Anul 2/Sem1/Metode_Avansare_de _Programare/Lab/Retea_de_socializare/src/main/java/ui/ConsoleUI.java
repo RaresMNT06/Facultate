@@ -14,6 +14,11 @@ import java.util.List;
 import java.util.Scanner;
 import java.util.function.Predicate;
 
+import util.paging.Page;
+
+import java.util.ArrayList;
+import java.util.function.IntFunction;
+
 /**
  * Interfata cu utilizatorul in consola.
  */
@@ -23,18 +28,21 @@ public class ConsoleUI {
     private final CommunityService communityService;
     private final FriendshipService friendshipService;
     private final Scanner scanner;
+    private final int pageSize;
 
     /**
      * @param userService       service-ul de utilizatori
      * @param friendshipService service-ul de prietenii
      * @param communityService  service-ul de comunitati
+     * @param pageSize          the number of elements on a page (page.size from config.properties)
      */
     public ConsoleUI(UserService userService, FriendshipService friendshipService,
-                     CommunityService communityService) {
+                     CommunityService communityService, int pageSize) {
         this.userService = userService;
         this.communityService = communityService;
         this.friendshipService = friendshipService;
         this.scanner = new Scanner(System.in);
+        this.pageSize = pageSize;
     }
 
     /**
@@ -137,17 +145,60 @@ public class ConsoleUI {
     }
 
     private void showUsers() {
-        printAll(userService.getAllUsers(), "No users.");
+        browsePages(pageNumber -> userService.getUsersOnPage(pageNumber, pageSize), "No users.");
+    }
+
+    private void showFriends() {
+        Long id = readId("User id: ");
+        browsePages(pageNumber -> friendshipService.getFriendsOnPage(id, pageNumber, pageSize),
+                "This user has no friends.");
+    }
+
+    /**
+     * shows a list one page at a time, with "Page x / y" and navigation (n / p / q);
+     * every page is loaded again, so the number of pages is always up to date
+     *
+     * @param loadPage     - loads the page with the given number (starting from 0)
+     * @param emptyMessage - the message shown when the list is empty
+     * @param <E>          - the type of the elements
+     */
+    private <E> void browsePages(IntFunction<Page<E>> loadPage, String emptyMessage) {
+        int pageNumber = 0;
+        while (true) {
+            Page<E> page = loadPage.apply(pageNumber);
+            int totalPages = page.getTotalPages(pageSize);
+            if (pageNumber >= totalPages) {                 // pagina a disparut (ex. useri stersi)
+                pageNumber = totalPages - 1;
+                continue;
+            }
+            List<E> elements = new ArrayList<>();
+            page.getElementsOnPage().forEach(elements::add);
+            printAll(elements, emptyMessage);
+            System.out.println("Page " + (pageNumber + 1) + " / " + totalPages);
+
+            System.out.print("n = next, p = previous, q = back: ");
+            String command = scanner.nextLine().trim().toLowerCase();
+            switch (command) {
+                case "n":
+                    if (pageNumber < totalPages - 1) pageNumber++;
+                    else System.out.println("This is the last page.");
+                    break;
+                case "p":
+                    if (pageNumber > 0) pageNumber--;
+                    else System.out.println("This is the first page.");
+                    break;
+                case "q":
+                    return;
+                default:
+                    System.out.println("Invalid command.");
+            }
+        }
     }
 
     private void showFriendships() {
         printAll(friendshipService.getFriendships(), "No friendships.");
     }
 
-    private void showFriends() {
-        Long id = readId("User id: ");
-        printAll(friendshipService.getFriends(id), "This user has no friends.");
-    }
 
     private void showCommunityCount() {
         System.out.println("Number of communities: " + communityService.countCommunities());

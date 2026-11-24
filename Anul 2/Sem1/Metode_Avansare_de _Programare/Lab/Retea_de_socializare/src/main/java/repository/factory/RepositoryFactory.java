@@ -22,6 +22,9 @@ import java.util.Optional;
 import java.util.function.Function;
 import repository.UserInMemoryRepository;
 
+import repository.Repository;
+import repository.FriendshipPagingRepository;
+
 /**
  * Simple Factory pentru repository-uri.
  * Este singurul loc din aplicatie care cunoaste clasele concrete de repository;
@@ -144,6 +147,23 @@ public class RepositoryFactory {
             return RepositoryType.valueOf(value.toUpperCase());
         } catch (IllegalArgumentException e){
             throw new ConfigurationException("Unknown repository type: " + value+" (expected MEMORY, FILE or DATABASE)", e);
+        }
+    }
+
+    /**
+     * @return the number of elements on a page, from the key page.size
+     * @throws ConfigurationException if the key is missing or is not a positive number
+     */
+    public int getPageSize() {
+        String value = getRequired("page.size");
+        try {
+            int pageSize = Integer.parseInt(value);
+            if (pageSize <= 0) {
+                throw new ConfigurationException("page.size must be positive: " + value);
+            }
+            return pageSize;
+        } catch (NumberFormatException e) {
+            throw new ConfigurationException("page.size must be a number: " + value, e);
         }
     }
 
