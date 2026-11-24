@@ -15,6 +15,10 @@ import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 
+import model.User;
+import util.paging.Page;
+import util.paging.Pageable;
+
 /**
  * Database repository for friendships, implemented with JDBC.
  * Every operation is a query on the table friendships(id1, id2, friends_from),
@@ -197,6 +201,59 @@ public class FriendshipDbRepository implements Repository<Tuple<Long, Long>, Fri
             return rows == 0 ? entity : null;                // 0 randuri = prietenia nu exista
         } catch (SQLException e) {
             throw DbErrors.wrap("updating friendship " + entity.getId(), e);
+        }
+    }
+
+    /**
+     * returns one page of the friends of a user, ordered by last name, first name and id;
+     * the friends are read with a single SELECT that joins friendships with users
+     * and is paginated in SQL (LIMIT / OFFSET)
+     *
+     * @param userId   - the id of the user; must not be null
+     * @param pageable - the requested page (page number and page size)
+     * @return the friends on the page and the total number of friends of the user;
+     * a page after the last one (or a user without friends) has no elements
+     * @throws IllegalArgumentException if userId is null
+     * @throws RepositoryException      if a database access error occurs
+     */
+    public Page<User> findFriendsOnPage(Long userId, Pageable pageable) {
+        if (userId == null) {
+            throw new IllegalArgumentException("user id must not be null");
+        }
+        String countSql = "SELECT COUNT(*) FROM friendships WHERE id1 = ? OR id2 = ?";
+        // prietenul este celalalt capat al prieteniei: userul din JOIN care nu este userId
+        String pageSql = "SELECT u.* FROM friendships f "
+                + "JOIN users u ON (u.id = f.id1 OR u.id = f.id2) AND u.id <> ? "
+                + "WHERE f.id1 = ? OR f.id2 = ? "
+                + "ORDER BY u.last_name, u.first_name, u.id "
+                + "LIMIT ? OFFSET ?";
+        try (Connection connection = DriverManager.getConnection(url, username, password)) {
+            int totalNumberOfFriends;
+            try (PreparedStatement statement = connection.prepareStatement(countSql)) {
+                statement.setLong(1, userId);
+                statement.setLong(2, userId);
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    resultSet.next();
+                    totalNumberOfFriends = resultSet.getInt(1);
+                }
+            }
+
+            List<User> friendsOnPage = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement(pageSql)) {
+                statement.setLong(1, userId);               // u.id <> ?  (nu userul insusi)
+                statement.setLong(2, userId);               // f.id1 = ?
+                statement.setLong(3, userId);               // f.id2 = ?
+                statement.setInt(4, pageable.getPageSize());   // LIMIT
+                statement.setInt(5, pageable.getOffset());     // OFFSET
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    while (resultSet.next()) {
+                        friendsOnPage.add(UserDbRepository.extractUser(resultSet));
+                    }
+                }
+            }
+            return new Page<>(friendsOnPage, totalNumberOfFriends);
+        } catch (SQLException e) {
+            throw DbErrors.wrap("reading the friends of user " + userId, e);
         }
     }
 }

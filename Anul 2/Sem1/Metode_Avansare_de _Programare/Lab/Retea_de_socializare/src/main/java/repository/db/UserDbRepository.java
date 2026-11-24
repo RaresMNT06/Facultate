@@ -45,12 +45,13 @@ public class UserDbRepository implements PagingRepository<Long, User> {
 
     /**
      * builds a user from the current row of a result set
+     * (package-private and static: FriendshipDbRepository also uses it for the friends of a user)
      *
-     * @param resultSet - the result set, positioned on a row of the table users
+     * @param resultSet - the result set, positioned on a row with the columns of the table users
      * @return the user from the current row, with its id set
      * @throws SQLException if a column cannot be read
      */
-    private User extractUser(ResultSet resultSet) throws SQLException {
+    static User extractUser(ResultSet resultSet) throws SQLException {
         User user = new User(resultSet.getString("first_name"),
                 resultSet.getString("last_name"),
                 resultSet.getString("email"),
