@@ -119,8 +119,8 @@ public class FriendshipService {
         checkUserExist(userId);
         Pageable pageable = new Pageable(pageNumber, pageSize);
         if (friendshipRepository instanceof FriendshipPagingRepository pagingRepository) {
-            return pagingRepository.findFriendsOnPage(userId, pageable);   // DATABASE: un SELECT cu JOIN
+            return pagingRepository.findFriendsOnPage(userId, pageable);
         }
-        return Page.fromList(getFriends(userId), pageable);         // FILE / MEMORY: in memorie
+        return Page.fromList(getFriends(userId), pageable);
     }
 }

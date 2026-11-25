@@ -128,11 +128,11 @@ public class UserService {
      * @throws exceptions.RepositoryException if the storage cannot be accessed
      */
     public Page<User> getUsersOnPage(int pageNumber, int pageSize) {
-        Pageable pageable = new Pageable(pageNumber, pageSize);     // valideaza pageNumber si pageSize
+        Pageable pageable = new Pageable(pageNumber, pageSize);
         if (userRepository instanceof PagingRepository<Long, User> pagingRepository) {
-            return pagingRepository.findAllOnPage(pageable);        // DATABASE: paginare in SQL
+            return pagingRepository.findAllOnPage(pageable);
         }
-        List<User> allUsers = userRepository.stream()               // FILE / MEMORY: in memorie
+        List<User> allUsers = userRepository.stream()
                 .sorted(Comparator.comparing(User::getId))
                 .toList();
         return Page.fromList(allUsers, pageable);
