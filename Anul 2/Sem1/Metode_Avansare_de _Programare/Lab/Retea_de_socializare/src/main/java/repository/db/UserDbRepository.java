@@ -185,7 +185,7 @@ public class UserDbRepository implements PagingRepository<Long, User> {
         if (entity == null || entity.getId() == null) {
             throw new IllegalArgumentException("entity and its id must not be null");
         }
-        validator.validate(entity);                         // validare inainte de UPDATE
+        validator.validate(entity);
 
         String sql = "UPDATE users SET first_name = ?, last_name = ?, email = ?, password = ? WHERE id = ?";
         try (Connection connection = DriverManager.getConnection(url, username, password);
@@ -196,8 +196,8 @@ public class UserDbRepository implements PagingRepository<Long, User> {
             statement.setString(3, entity.getEmail());
             statement.setString(4, entity.getPassword());
             statement.setLong(5, entity.getId());
-            int rows = statement.executeUpdate();            // cate randuri s-au modificat
-            return rows == 0 ? entity : null;                // 0 randuri = id-ul nu exista
+            int rows = statement.executeUpdate();
+            return rows == 0 ? entity : null;
         } catch (SQLException e) {
             throw DbErrors.wrap("updating user " + entity.getId(), e);
         }
@@ -212,8 +212,8 @@ public class UserDbRepository implements PagingRepository<Long, User> {
     private int count(Connection connection) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) FROM users");
              ResultSet resultSet = statement.executeQuery()) {
-            resultSet.next();                               // COUNT(*) intoarce mereu un rand
-            return resultSet.getInt(1);                     // prima (singura) coloana
+            resultSet.next();
+            return resultSet.getInt(1);
         }
     }
 
@@ -229,8 +229,8 @@ public class UserDbRepository implements PagingRepository<Long, User> {
         List<User> users = new ArrayList<>();
         String sql = "SELECT * FROM users ORDER BY id LIMIT ? OFFSET ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, pageable.getPageSize());    // LIMIT: cati useri iau
-            statement.setInt(2, pageable.getOffset());      // OFFSET: cati useri sar
+            statement.setInt(1, pageable.getPageSize());
+            statement.setInt(2, pageable.getOffset());
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
                     users.add(extractUser(resultSet));

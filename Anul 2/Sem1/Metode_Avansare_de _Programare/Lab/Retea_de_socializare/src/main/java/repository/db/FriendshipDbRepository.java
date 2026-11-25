@@ -128,8 +128,8 @@ public class FriendshipDbRepository implements FriendshipPagingRepository {
         if (entity == null) {
             throw new IllegalArgumentException("entity must not be null");
         }
-        validator.validate(entity);                         // validare inainte de INSERT
-        if (findOne(entity.getId()) != null) {              // prietenia exista deja
+        validator.validate(entity);
+        if (findOne(entity.getId()) != null) {
             return entity;
         }
 
@@ -137,9 +137,9 @@ public class FriendshipDbRepository implements FriendshipPagingRepository {
         try (Connection connection = DriverManager.getConnection(url, username, password);
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            statement.setLong(1, entity.getUserId1());      // id-ul mic (Friendship il normalizeaza)
-            statement.setLong(2, entity.getUserId2());      // id-ul mare -> respecta CHECK (id1 < id2)
-            statement.setTimestamp(3, Timestamp.valueOf(entity.getFriendsFrom()));   // LocalDateTime -> TIMESTAMP
+            statement.setLong(1, entity.getUserId1());
+            statement.setLong(2, entity.getUserId2());
+            statement.setTimestamp(3, Timestamp.valueOf(entity.getFriendsFrom()));
             statement.executeUpdate();
         } catch (SQLException e) {
             throw DbErrors.wrap("saving friendship", e);
@@ -157,7 +157,7 @@ public class FriendshipDbRepository implements FriendshipPagingRepository {
      */
     @Override
     public Friendship delete(Tuple<Long, Long> id) {
-        Friendship found = findOne(id);                     // verifica si id == null
+        Friendship found = findOne(id);
         if (found == null) {
             return null;
         }
@@ -198,7 +198,7 @@ public class FriendshipDbRepository implements FriendshipPagingRepository {
             statement.setLong(2, entity.getUserId1());
             statement.setLong(3, entity.getUserId2());
             int rows = statement.executeUpdate();
-            return rows == 0 ? entity : null;                // 0 randuri = prietenia nu exista
+            return rows == 0 ? entity : null;
         } catch (SQLException e) {
             throw DbErrors.wrap("updating friendship " + entity.getId(), e);
         }
@@ -221,7 +221,6 @@ public class FriendshipDbRepository implements FriendshipPagingRepository {
             throw new IllegalArgumentException("user id must not be null");
         }
         String countSql = "SELECT COUNT(*) FROM friendships WHERE id1 = ? OR id2 = ?";
-        // prietenul este celalalt capat al prieteniei: userul din JOIN care nu este userId
         String pageSql = "SELECT u.* FROM friendships f "
                 + "JOIN users u ON (u.id = f.id1 OR u.id = f.id2) AND u.id <> ? "
                 + "WHERE f.id1 = ? OR f.id2 = ? "
@@ -240,11 +239,11 @@ public class FriendshipDbRepository implements FriendshipPagingRepository {
 
             List<User> friendsOnPage = new ArrayList<>();
             try (PreparedStatement statement = connection.prepareStatement(pageSql)) {
-                statement.setLong(1, userId);               // u.id <> ?  (nu userul insusi)
-                statement.setLong(2, userId);               // f.id1 = ?
-                statement.setLong(3, userId);               // f.id2 = ?
-                statement.setInt(4, pageable.getPageSize());   // LIMIT
-                statement.setInt(5, pageable.getOffset());     // OFFSET
+                statement.setLong(1, userId);
+                statement.setLong(2, userId);
+                statement.setLong(3, userId);
+                statement.setInt(4, pageable.getPageSize());
+                statement.setInt(5, pageable.getOffset());
                 try (ResultSet resultSet = statement.executeQuery()) {
                     while (resultSet.next()) {
                         friendsOnPage.add(UserDbRepository.extractUser(resultSet));

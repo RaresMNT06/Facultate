@@ -48,8 +48,8 @@ public class Page<E> {
      */
     public static <E> Page<E> fromList(List<E> all, Pageable pageable) {
         List<E> elementsOnPage = all.stream()
-                .skip(pageable.getOffset())          // sare peste paginile de dinainte
-                .limit(pageable.getPageSize())       // ia cel mult pageSize elemente
+                .skip(pageable.getOffset())
+                .limit(pageable.getPageSize())
                 .toList();
         return new Page<>(elementsOnPage, all.size());
     }
