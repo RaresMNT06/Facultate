@@ -167,7 +167,7 @@ public class ConsoleUI {
         while (true) {
             Page<E> page = loadPage.apply(pageNumber);
             int totalPages = page.getTotalPages(pageSize);
-            if (pageNumber >= totalPages) {                 // pagina a disparut (ex. useri stersi)
+            if (pageNumber >= totalPages) {
                 pageNumber = totalPages - 1;
                 continue;
             }

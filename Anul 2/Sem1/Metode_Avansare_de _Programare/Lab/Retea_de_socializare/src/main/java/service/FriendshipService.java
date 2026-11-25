@@ -117,7 +117,7 @@ public class FriendshipService {
      */
     public Page<User> getFriendsOnPage(Long userId, int pageNumber, int pageSize) {
         checkUserExist(userId);
-        Pageable pageable = new Pageable(pageNumber, pageSize);     // valideaza pageNumber si pageSize
+        Pageable pageable = new Pageable(pageNumber, pageSize);
         if (friendshipRepository instanceof FriendshipPagingRepository pagingRepository) {
             return pagingRepository.findFriendsOnPage(userId, pageable);   // DATABASE: un SELECT cu JOIN
         }
