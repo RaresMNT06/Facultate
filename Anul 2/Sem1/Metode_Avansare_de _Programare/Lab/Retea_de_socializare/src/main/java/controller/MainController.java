@@ -251,6 +251,8 @@ public class MainController implements Observer<EntityChangeEvent> {
         } catch (IOException e) {
             MessageAlert.showErrorMessage(owner(), "Cannot open the form: " + e.getMessage());
         }
+        FXMLLoader loader = new FXMLLoader(
+                getClass().getClassLoader().getResource("views/edit-user-view.fxml"));
     }
 
     // ================= utilizatorul curent =================

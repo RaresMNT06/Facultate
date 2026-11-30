@@ -61,8 +61,8 @@ public class StartApplication extends Application {
             FriendRequestService requestService =
                     new FriendRequestService(userRepository, friendshipRepository, requestRepository);
 
-            FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("/views/main-view.fxml"));
-            Scene scene = new Scene(loader.load());
+            FXMLLoader loader = new FXMLLoader(
+                    StartApplication.class.getClassLoader().getResource("views/main-view.fxml"));            Scene scene = new Scene(loader.load());
             MainController controller = loader.getController();
             controller.setServices(userService, friendshipService, requestService, factory.getPageSize());
 

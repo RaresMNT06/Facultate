@@ -9,3 +9,4 @@ module socialnetwork {
     opens dto to javafx.base;
 
     exports app;
+}
