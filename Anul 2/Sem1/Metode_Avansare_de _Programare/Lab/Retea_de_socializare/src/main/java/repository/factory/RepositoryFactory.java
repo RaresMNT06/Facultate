@@ -24,6 +24,9 @@ import repository.UserInMemoryRepository;
 
 import repository.Repository;
 import repository.FriendshipPagingRepository;
+import model.FriendRequest;
+import repository.FriendRequestInMemoryRepository;
+import repository.db.FriendRequestDbRepository;
 
 /**
  * Simple Factory pentru repository-uri.
@@ -41,6 +44,7 @@ public class RepositoryFactory {
 
     private final Map<RepositoryType, Function<Validator<User>, Repository<Long, User>>> userCreators;
     private final Map<RepositoryType, Function<Validator<Friendship>, Repository<Tuple<Long, Long>, Friendship>>> friendshipCreators;
+    private final Map<RepositoryType, Function<Validator<FriendRequest>, Repository<Long, FriendRequest>>> friendRequestCreators;
 
     /**
      * creeaza factory-ul folosind fisierul de configurare implicit
@@ -70,6 +74,12 @@ public class RepositoryFactory {
                 RepositoryType.MEMORY, InMemoryRepository::new,
                 RepositoryType.FILE, validator -> new FriendshipFileRepository(validator, getRequired("file.friendships")),
                 RepositoryType.DATABASE, validator -> new FriendshipDbRepository(validator,
+                        getRequired("db.url"), getRequired("db.user"), getRequired("db.password")));
+
+        this.friendRequestCreators = Map.of(
+                RepositoryType.MEMORY, FriendRequestInMemoryRepository::new,
+                RepositoryType.FILE, FriendRequestInMemoryRepository::new,
+                RepositoryType.DATABASE, validator -> new FriendRequestDbRepository(validator,
                         getRequired("db.url"), getRequired("db.user"), getRequired("db.password")));
     }
 
@@ -104,6 +114,19 @@ public class RepositoryFactory {
     public Repository<Tuple<Long, Long>, Friendship> createFriendshipRepository(Validator<Friendship> validator) {
         return Optional.ofNullable(friendshipCreators.get(type))
                 .orElseThrow(() -> new ConfigurationException("No friendship repository for type: " + type))
+                .apply(validator);
+    }
+
+    /**
+     * creates the friend request repository for the storage type from the configuration
+     *
+     * @param validator - the validation strategy for friend requests
+     * @return the friend request repository (the abstract type Repository)
+     * @throws ConfigurationException if the type has no creator or a required key is missing
+     */
+    public Repository<Long, FriendRequest> createFriendRequestRepository(Validator<FriendRequest> validator) {
+        return Optional.ofNullable(friendRequestCreators.get(type))
+                .orElseThrow(() -> new ConfigurationException("No friend request repository for type: " + type))
                 .apply(validator);
     }
 
