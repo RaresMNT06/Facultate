@@ -236,9 +236,16 @@ public class MainController implements Observer<EntityChangeEvent> {
      * @param user  - the user to edit or null to add a new one
      * @param title - the title of the window
      */
+    /**
+     * opens the add / edit form in a separate window
+     *
+     * @param user  - the user to edit or null to add a new one
+     * @param title - the title of the window
+     */
     private void openUserForm(User user, String title) {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/edit-user-view.fxml"));
+            FXMLLoader loader = new FXMLLoader(
+                    MainController.class.getClassLoader().getResource("views/edit-user-view.fxml"));
             Stage dialog = new Stage();
             dialog.setScene(new Scene(loader.load()));
             dialog.setTitle(title);
@@ -251,8 +258,6 @@ public class MainController implements Observer<EntityChangeEvent> {
         } catch (IOException e) {
             MessageAlert.showErrorMessage(owner(), "Cannot open the form: " + e.getMessage());
         }
-        FXMLLoader loader = new FXMLLoader(
-                getClass().getClassLoader().getResource("views/edit-user-view.fxml"));
     }
 
     // ================= utilizatorul curent =================
