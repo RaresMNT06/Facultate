@@ -17,10 +17,14 @@ import repository.PagingRepository;
 import util.paging.Page;
 import util.paging.Pageable;
 
+import util.events.ChangeEventType;
+import util.events.EntityChangeEvent;
+import util.observer.AbstractObservable;
+
 /**
  * Logica aplicatiei pentru utilizatori.
  */
-public class UserService {
+public class UserService extends AbstractObservable<EntityChangeEvent> {
 
     private final Repository<Long, User> userRepository;
     private final Repository<Tuple<Long, Long>, Friendship> friendshipRepository;
@@ -52,6 +56,30 @@ public class UserService {
         if (userRepository.save(user) != null) {
             throw new DuplicateEntityException("User with id " + user.getId() + " already exists");
         }
+        notifyObservers(new EntityChangeEvent(ChangeEventType.ADD, user));
+        return user;
+    }
+
+    /**
+     * modifies the data of an existing user (the id stays the same)
+     *
+     * @param id        - the id of the user
+     * @param firstName - the new first name
+     * @param lastName  - the new last name
+     * @param email     - the new email
+     * @param password  - the new password
+     * @return the modified user
+     * @throws EntityNotFoundException        if there is no user with the given id
+     * @throws exceptions.ValidationException if the new data is not valid
+     * @throws exceptions.RepositoryException if the storage cannot save the user (e.g. duplicate email)
+     */
+    public User updateUser(Long id, String firstName, String lastName, String email, String password) {
+        User user = new User(firstName, lastName, email, password);
+        user.setId(id);
+        if (userRepository.update(user) != null) {          // != null: id-ul nu exista
+            throw new EntityNotFoundException("User with id " + id + " not found");
+        }
+        notifyObservers(new EntityChangeEvent(ChangeEventType.UPDATE, user));
         return user;
     }
     /**
@@ -74,7 +102,9 @@ public class UserService {
                 .map(Friendship::getId)
                 .forEach(friendshipRepository::delete);
 
-        return userRepository.delete(id);
+        User removed = userRepository.delete(id);
+        notifyObservers(new EntityChangeEvent(ChangeEventType.DELETE, removed));
+        return removed;
     }
 
     /**

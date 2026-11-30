@@ -18,10 +18,14 @@ import repository.FriendshipPagingRepository;
 import util.paging.Page;
 import util.paging.Pageable;
 
+import util.events.ChangeEventType;
+import util.events.EntityChangeEvent;
+import util.observer.AbstractObservable;
+
 /**
  * Logica aplicatiei pentru prietenii.
  */
-public class FriendshipService {
+public class FriendshipService extends AbstractObservable<EntityChangeEvent> {
 
     private final Repository<Long, User> userRepository;
     private final Repository<Tuple<Long, Long>, Friendship> friendshipRepository;
@@ -53,6 +57,7 @@ public class FriendshipService {
         if (friendshipRepository.save(friendship) != null) {
             throw new DuplicateEntityException("Friendship " + userId1 + " and " + userId2 + " already exists");
         }
+        notifyObservers(new EntityChangeEvent(ChangeEventType.ADD, friendship));
     }
 
     /**
@@ -64,9 +69,10 @@ public class FriendshipService {
      */
     public void removeFriendship(Long userId1, Long userId2) {
         Tuple<Long, Long> id = new Tuple<>(Math.min(userId1, userId2), Math.max(userId1, userId2));
-        Optional.ofNullable(friendshipRepository.delete(id))
+        Friendship removed = Optional.ofNullable(friendshipRepository.delete(id))
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Friendship " + userId1 + " and " + userId2 + " not found"));
+        notifyObservers(new EntityChangeEvent(ChangeEventType.DELETE, removed));
     }
 
     /**
