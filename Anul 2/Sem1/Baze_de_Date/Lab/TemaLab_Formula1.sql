@@ -14,7 +14,7 @@ GO
     Motoare  - Masini
     Circuite - Curse
     Sezoane  - Curse
-
+    
   RELATII m-n:
     Piloti     - Curse     (prin Rezultate)
     Spectatori - Curse     (prin Bilete)
